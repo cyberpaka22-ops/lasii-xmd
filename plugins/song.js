@@ -2,13 +2,6 @@ const axios = require('axios');
 const yts = require('yt-search');
 const config = require('../config');
 
-const SC = {
-    a: 'ᴀ', b: 'ʙ', c: 'ᴄ', d: 'ᴅ', e: 'ᴇ', f: 'ꜰ', g: 'ɢ', h: 'ʜ', i: 'ɪ', j: 'ᴊ', k: 'ᴋ', l: 'ʟ', m: 'ᴍ',
-    n: 'ɴ', o: 'ᴏ', p: 'ᴘ', q: 'ǫ', r: 'ʀ', s: 's', t: 'ᴛ', u: 'ᴜ', v: 'ᴠ', w: 'ᴡ', x: 'x', y: 'ʏ', z: 'ᴢ'
-};
-const sc = (str) => String(str).toLowerCase().replace(/[a-z]/g, (ch) => SC[ch]);
-const getTitle = (cmd) => `${sc(config.BOT_NAME)} </> ${sc(cmd)}`;
-
 function forwardContext() {
     const contextInfo = { forwardingScore: 999, isForwarded: true };
     if (config.NEWSLETTER_JID) {
@@ -23,73 +16,75 @@ function forwardContext() {
 
 module.exports = {
     name: 'song',
-    description: 'Search YouTube and choose MP3 or MP4 to download',
+    description: 'Download YouTube Songs - Direct Send',
     category: 'downloaders',
-    alias: ['play'],
-    
+    alias: ['play', 'music'],
+
     async execute(sock, msg, args, text, ctx = {}) {
         const chatId = msg.key.remoteJid;
         const prefix = ctx.prefix || config.PREFIX || '.';
-        const query = args.join(" ").trim();
+        const q = args.join(" ").trim();
 
-        try { await sock.sendMessage(chatId, { react: { text: '🎧', key: msg.key } }); } catch (e) {}
+        try { await sock.sendMessage(chatId, { react: { text: '🎀', key: msg.key } }); } catch (e) {}
 
-        if (!query) {
-            return sock.sendMessage(chatId, { 
-                text: `┌─ム ${getTitle('play')}\n\n╭─〔 *ᴜꜱᴀɢᴇ* 〕─┈⊷\n│ 🔗 *ᴄᴏᴍᴍᴀɴᴅ:* ${prefix}ᴘʟᴀʏ <ꜱᴇᴀʀᴄʜ/ʟɪɴᴋ>\n╰─────────────┈⊷\n\n> ${config.BOT_FOOTER}`,
+        if (!q) {
+            return sock.sendMessage(chatId, {
+                text: `╭─── 🎀 𝐐𝐔𝐄𝐄𝐍 𝐋𝐀𝐒𝐈 🎀 ───╮\n│\n│ 🐼 ᴏᴏᴘꜱ ʙᴀʙʏʏ... 💋\n│ ꜱᴏɴɢ ᴇᴋᴀᴋ ᴋɪʏᴀɴɴᴀᴋᴏ 🥺👉👈\n│\n│ 💍 *ᴜꜱᴀɢᴇ:*\n│ ${prefix}song <song name>\n│\n│ ✨ ᴇx: ${prefix}song mulawe\n│\n╰─── 💋 ʟᴏᴠᴇ, ʟᴀꜱɪ 💋 ───╯\n\n> ${config.BOT_FOOTER}`,
                 contextInfo: forwardContext()
             }, { quoted: msg });
         }
 
         try {
-            let finalUrl = query;
-            let title = "YouTube Video";
-            let thumbUrl = null;
-
-            if (!query.includes("youtube.com") && !query.includes("youtu.be")) {
-                const results = await yts(query);
-                if (!results || !results.videos || results.videos.length === 0) {
-                    return sock.sendMessage(chatId, { text: "❌ No results found on YouTube.", contextInfo: forwardContext() }, { quoted: msg });
-                }
-                finalUrl = results.videos[0].url;
-                title = results.videos[0].title;
-                thumbUrl = results.videos[0].thumbnail;
-            } else {
-                try {
-                    const results = await yts(query);
-                    if (results && results.videos && results.videos.length > 0) {
-                        title = results.videos[0].title;
-                        thumbUrl = results.videos[0].thumbnail;
-                    }
-                } catch(e) {}
-            }
-
-            const caption = `🎬 *${title}*\n\n` +
-                `ᴄʜᴏᴏꜱᴇ ᴀ ꜰᴏʀᴍᴀᴛ ᴛᴏ ᴅᴏᴡɴʟᴏᴀᴅ:\n\n` +
-                `🎵 *MP3 Audio:* \n${prefix}ytmp3 ${finalUrl}\n\n` +
-                `🎬 *MP4 Video:* \n${prefix}ytmp4 ${finalUrl}\n\n` +
-                `> ${config.BOT_FOOTER}`;
-
-            // Thumbnail ekka yawanna - pixcore nathuwa, direct URL eken
-            if (thumbUrl) {
-                try {
-                    await sock.sendMessage(chatId, {
-                        image: { url: thumbUrl },
-                        caption: caption,
-                        contextInfo: forwardContext()
-                    }, { quoted: msg });
-                    return;
-                } catch(e) {}
-            }
-
             await sock.sendMessage(chatId, {
-                text: caption,
+                text: `🎀 *ʜᴏʏᴀɴᴀᴡᴀ ʙᴀʙʏ...* 🐼💋\n\n🎵 *${q}*\n\n⏳ ᴘᴏᴅᴅᴀᴋ ɪɴɴᴀᴋᴏ... 💍`,
                 contextInfo: forwardContext()
             }, { quoted: msg });
 
-        } catch (err) {
-            console.error('Play error:', err);
-            sock.sendMessage(chatId, { text: `❌ ᴇʀʀᴏʀ: ${err.message}\n\n> ${config.BOT_FOOTER}`, contextInfo: forwardContext() }, { quoted: msg });
+            const search = await yts(q);
+            const video = search.videos[0];
+            if (!video) {
+                return sock.sendMessage(chatId, {
+                    text: `🐼 ᴀʏʏᴏᴏ... ᴍᴇᴋᴀ ʜᴏʏᴀɢᴀɴɴᴀ ʙᴀʜᴀɴᴇ 🥺💔\n\n🎀 ᴛʜᴀᴡᴀ ᴘᴀʀᴀᴋ ᴛʀʏ ᴋᴀʀᴀɴɴᴀᴋᴏ ʙᴀʙʏ 💋\n\n> ${config.BOT_FOOTER}`,
+                    contextInfo: forwardContext()
+                }, { quoted: msg });
+            }
+
+            // RIKA eke podda API eka - meka thamai hodama wada karanne
+            const api = `https://podda-api.zone.id/ytmp3?url=${encodeURIComponent(video.url)}`;
+            const { data } = await axios.get(api, { timeout: 60000 });
+
+            if (!data.status || !data.result?.downloadUrl) {
+                return sock.sendMessage(chatId, {
+                    text: `🐼 ᴀʏʏᴏᴏ ᴅᴏᴡɴʟᴏᴀᴅ ᴋᴀʀᴀɢᴀɴɴᴀ ʙᴀʜᴀ ʙᴀʙʏ 🥺💔\n\n💍 ᴛʜᴀᴡᴀ ᴘᴀʀᴀᴋ ᴛʀʏ ᴋᴀʀᴀɴɴᴀᴋᴏ 💋\n\n> ${config.BOT_FOOTER}`,
+                    contextInfo: forwardContext()
+                }, { quoted: msg });
+            }
+
+            const audioUrl = data.result.downloadUrl;
+
+            const caption = `╭─── 🎀 𝐐𝐔𝐄𝐄𝐍 𝐋𝐀𝐒𝐈 🎀 ───╮\n│\n│ 🐼 *ᴛɪᴛʟᴇ:* ${video.title}\n│ ⏰ *ᴅᴜʀᴀᴛɪᴏɴ:* ${video.timestamp}\n│ 🎤 *ᴄʜᴀɴɴᴇʟ:* ${video.author.name}\n│ 👁️ *ᴠɪᴇᴡꜱ:* ${video.views}\n│\n│ 💍 ʜᴇʀᴇ ɪꜱ ʏᴏᴜʀ ꜱᴏɴɢ ʙᴀʙʏ 💋\n│\n╰─── 💋 ʟᴏᴠᴇ, ʟᴀꜱɪ 💋 ───╯\n\n> ${config.BOT_FOOTER}`;
+
+            // 1. Image + caption eka
+            await sock.sendMessage(chatId, {
+                image: { url: video.thumbnail },
+                caption: caption,
+                contextInfo: forwardContext()
+            }, { quoted: msg });
+
+            // 2. Kelinma song eka - link na!
+            await sock.sendMessage(chatId, {
+                audio: { url: audioUrl },
+                mimetype: "audio/mpeg",
+                fileName: `${video.title}.mp3`,
+                contextInfo: forwardContext()
+            }, { quoted: msg });
+
+        } catch (e) {
+            console.log("Song Error:", e);
+            sock.sendMessage(chatId, {
+                text: `🐼 ᴀʏʏᴏᴏ ᴇʀʀᴏʀ ᴇᴋᴀᴋ ᴀᴀᴡᴀ ʙᴀʙʏ 🥺💔\n\n💍 ${e.message}\n\n> ${config.BOT_FOOTER}`,
+                contextInfo: forwardContext()
+            }, { quoted: msg });
         }
     }
 };
