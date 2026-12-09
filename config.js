@@ -7,7 +7,7 @@ module.exports = {
     PREFIX: '.',
     MAX_RETRIES: 3,
     GROUP_INVITE_LINK: 'https://chat.whatsapp.com/GdwUL13ZolyLW5SKYgX3D0?s=cl&p=a&iam=2',
-    RCD_IMAGE_PATH: 'https://ibb.co/0VJMqCGq', // bot logo
+    RCD_IMAGE_PATH: 'https://files.catbox.moe/8x8sox.jpg', // bot logo
     OTP_EXPIRY: 300000,
     OWNER_NUMBER: '94766619363',
     OCR_API_KEY: '', // thiyenawa nam .env / meka haraha danna
