@@ -1,9 +1,7 @@
 const axios = require('axios');
-const pix = require('pixcore');
 const yts = require('yt-search');
 const config = require('../config');
 
-/* Small caps helper */
 const SC = {
     a: 'ᴀ', b: 'ʙ', c: 'ᴄ', d: 'ᴅ', e: 'ᴇ', f: 'ꜰ', g: 'ɢ', h: 'ʜ', i: 'ɪ', j: 'ᴊ', k: 'ᴋ', l: 'ʟ', m: 'ᴍ',
     n: 'ɴ', o: 'ᴏ', p: 'ᴘ', q: 'ǫ', r: 'ʀ', s: 's', t: 'ᴛ', u: 'ᴜ', v: 'ᴠ', w: 'ᴡ', x: 'x', y: 'ʏ', z: 'ᴢ'
@@ -27,9 +25,8 @@ module.exports = {
     name: 'song',
     description: 'Search YouTube and choose MP3 or MP4 to download',
     category: 'downloaders',
-    alias: ['song', 'play'],
+    alias: ['play'],
     
-    // ctx = { number, config, prefix, from, sender, isOwner, type }
     async execute(sock, msg, args, text, ctx = {}) {
         const chatId = msg.key.remoteJid;
         const prefix = ctx.prefix || config.PREFIX || '.';
@@ -58,69 +55,37 @@ module.exports = {
                 title = results.videos[0].title;
                 thumbUrl = results.videos[0].thumbnail;
             } else {
-                const results = await yts(query);
-                if (results && results.videos && results.videos.length > 0) {
-                    title = results.videos[0].title;
-                    thumbUrl = results.videos[0].thumbnail;
-                }
+                try {
+                    const results = await yts(query);
+                    if (results && results.videos && results.videos.length > 0) {
+                        title = results.videos[0].title;
+                        thumbUrl = results.videos[0].thumbnail;
+                    }
+                } catch(e) {}
             }
 
-            let thumb = null;
-            try {
-                if (thumbUrl) {
-                    const { data } = await axios.get(thumbUrl, { responseType: 'arraybuffer' });
-                    const img = await pix.read(Buffer.from(data));
-                    const resized = await img.resize(120, 120, { fit: 'cover' });
-                    thumb = await resized.toBuffer({ format: 'jpeg', quality: 85 });
-                }
-            } catch (e) { thumb = null; }
+            const caption = `🎬 *${title}*\n\n` +
+                `ᴄʜᴏᴏꜱᴇ ᴀ ꜰᴏʀᴍᴀᴛ ᴛᴏ ᴅᴏᴡɴʟᴏᴀᴅ:\n\n` +
+                `🎵 *MP3 Audio:* \n${prefix}ytmp3 ${finalUrl}\n\n` +
+                `🎬 *MP4 Video:* \n${prefix}ytmp4 ${finalUrl}\n\n` +
+                `> ${config.BOT_FOOTER}`;
 
-            const bodyText = `🎬 *${title}*\n\nᴄʜᴏᴏꜱᴇ ᴀ ꜰᴏʀᴍᴀᴛ ᴛᴏ ᴅᴏᴡɴʟᴏᴀᴅ:`;
+            // Thumbnail ekka yawanna - pixcore nathuwa, direct URL eken
+            if (thumbUrl) {
+                try {
+                    await sock.sendMessage(chatId, {
+                        image: { url: thumbUrl },
+                        caption: caption,
+                        contextInfo: forwardContext()
+                    }, { quoted: msg });
+                    return;
+                } catch(e) {}
+            }
 
-            await sock.relayMessage(
-                chatId,
-                {
-                    buttonsMessage: {
-                        text: bodyText,
-                        contentText: bodyText,
-                        footerText: config.BOT_FOOTER,
-                        contextInfo: forwardContext(), // 👈 Forwarded context eka
-                        locationMessage: {
-                            name: title,
-                            address: "YouTube Download",
-                            jpegThumbnail: thumb
-                        },
-                        buttons: [
-                            {
-                                buttonId: `${prefix}ytmp3 ${finalUrl}`,
-                                buttonText: { displayText: '🎵 ᴍᴘ3' },
-                                type: 1
-                            },
-                            {
-                                buttonId: `${prefix}ytmp4 ${finalUrl}`,
-                                buttonText: { displayText: '🎬 ᴍᴘ4' },
-                                type: 1
-                            }
-                        ],
-                        headerType: 6
-                    }
-                },
-                {
-                    additionalNodes: [
-                        {
-                            tag: 'biz',
-                            attrs: {},
-                            content: [
-                                {
-                                    tag: 'interactive',
-                                    attrs: { type: 'native_flow', v: '1' },
-                                    content: [{ tag: 'native_flow', attrs: { v: '9', name: 'mixed' } }]
-                                }
-                            ]
-                        }
-                    ]
-                }
-            );
+            await sock.sendMessage(chatId, {
+                text: caption,
+                contextInfo: forwardContext()
+            }, { quoted: msg });
 
         } catch (err) {
             console.error('Play error:', err);
