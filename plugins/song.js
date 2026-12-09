@@ -2,89 +2,74 @@ const axios = require('axios');
 const yts = require('yt-search');
 const config = require('../config');
 
-function forwardContext() {
-    const contextInfo = { forwardingScore: 999, isForwarded: true };
-    if (config.NEWSLETTER_JID) {
-        contextInfo.forwardedNewsletterMessageInfo = {
-            newsletterJid: config.NEWSLETTER_JID,
-            newsletterName: config.BOT_NAME,
-            serverMessageId: 1
-        };
-    }
-    return contextInfo;
-}
-
 module.exports = {
     name: 'song',
-    description: 'Download YouTube Songs - Direct Send',
+    description: 'Download YouTube Songs',
     category: 'downloaders',
     alias: ['play', 'music'],
 
     async execute(sock, msg, args, text, ctx = {}) {
         const chatId = msg.key.remoteJid;
-        const prefix = ctx.prefix || config.PREFIX || '.';
         const q = args.join(" ").trim();
 
-        try { await sock.sendMessage(chatId, { react: { text: '🎀', key: msg.key } }); } catch (e) {}
-
         if (!q) {
-            return sock.sendMessage(chatId, {
-                text: `╭─── 🎀 𝐐𝐔𝐄𝐄𝐍 𝐋𝐀𝐒𝐈 🎀 ───╮\n│\n│ 🐼 ᴏᴏᴘꜱ ʙᴀʙʏʏ... 💋\n│ ꜱᴏɴɢ ᴇᴋᴀᴋ ᴋɪʏᴀɴɴᴀᴋᴏ 🥺👉👈\n│\n│ 💍 *ᴜꜱᴀɢᴇ:*\n│ ${prefix}song <song name>\n│\n│ ✨ ᴇx: ${prefix}song mulawe\n│\n╰─── 💋 ʟᴏᴠᴇ, ʟᴀꜱɪ 💋 ───╯\n\n> ${config.BOT_FOOTER}`,
-                contextInfo: forwardContext()
-            }, { quoted: msg });
+            return sock.sendMessage(chatId, { text: `❌ Please provide a song name.\n\nExample: .song mulawe` }, { quoted: msg });
         }
 
         try {
-            await sock.sendMessage(chatId, {
-                text: `🎀 *ʜᴏʏᴀɴᴀᴡᴀ ʙᴀʙʏ...* 🐼💋\n\n🎵 *${q}*\n\n⏳ ᴘᴏᴅᴅᴀᴋ ɪɴɴᴀᴋᴏ... 💍`,
-                contextInfo: forwardContext()
-            }, { quoted: msg });
+            await sock.sendMessage(chatId, { react: { text: '🎧', key: msg.key } }).catch(() => {});
+            await sock.sendMessage(chatId, { text: `🔎 Searching song...` }, { quoted: msg });
 
             const search = await yts(q);
             const video = search.videos[0];
-            if (!video) {
-                return sock.sendMessage(chatId, {
-                    text: `🐼 ᴀʏʏᴏᴏ... ᴍᴇᴋᴀ ʜᴏʏᴀɢᴀɴɴᴀ ʙᴀʜᴀɴᴇ 🥺💔\n\n🎀 ᴛʜᴀᴡᴀ ᴘᴀʀᴀᴋ ᴛʀʏ ᴋᴀʀᴀɴɴᴀᴋᴏ ʙᴀʙʏ 💋\n\n> ${config.BOT_FOOTER}`,
-                    contextInfo: forwardContext()
-                }, { quoted: msg });
+            if (!video) return sock.sendMessage(chatId, { text: `❌ Song not found.` }, { quoted: msg });
+
+            await sock.sendMessage(chatId, { text: `⬇️ Downloading...` }, { quoted: msg });
+
+            // ── API tika - ekak fail unoth anika try wenawa ── //
+            let audioUrl = null;
+
+            // 1. Podda API - RIKA eke eka
+            try {
+                const { data } = await axios.get(`https://podda-api.zone.id/ytmp3?url=${encodeURIComponent(video.url)}`, { timeout: 60000 });
+                if (data.status && data.result?.downloadUrl) audioUrl = data.result.downloadUrl;
+            } catch (e) { console.log('Podda failed'); }
+
+            // 2. David API
+            if (!audioUrl) {
+                try {
+                    const { data } = await axios.get(`https://api.davidcyriltech.my.id/download/ytmp3?url=${encodeURIComponent(video.url)}`, { timeout: 60000 });
+                    audioUrl = data?.result?.download_url || data?.result?.downloadUrl || data?.result?.url || null;
+                } catch (e) { console.log('David failed'); }
             }
 
-            // RIKA eke podda API eka - meka thamai hodama wada karanne
-            const api = `https://podda-api.zone.id/ytmp3?url=${encodeURIComponent(video.url)}`;
-            const { data } = await axios.get(api, { timeout: 60000 });
-
-            if (!data.status || !data.result?.downloadUrl) {
-                return sock.sendMessage(chatId, {
-                    text: `🐼 ᴀʏʏᴏᴏ ᴅᴏᴡɴʟᴏᴀᴅ ᴋᴀʀᴀɢᴀɴɴᴀ ʙᴀʜᴀ ʙᴀʙʏ 🥺💔\n\n💍 ᴛʜᴀᴡᴀ ᴘᴀʀᴀᴋ ᴛʀʏ ᴋᴀʀᴀɴɴᴀᴋᴏ 💋\n\n> ${config.BOT_FOOTER}`,
-                    contextInfo: forwardContext()
-                }, { quoted: msg });
+            // 3. Vihanga API
+            if (!audioUrl) {
+                try {
+                    const { data } = await axios.get(`https://api.vihangayt.asia/download/ytmp3?url=${encodeURIComponent(video.url)}`, { timeout: 60000 });
+                    audioUrl = data?.data?.download || data?.result?.download_url || data?.url || null;
+                } catch (e) { console.log('Vihanga failed'); }
             }
 
-            const audioUrl = data.result.downloadUrl;
+            if (!audioUrl) {
+                return sock.sendMessage(chatId, { text: `❌ Audio download failed. Try again.` }, { quoted: msg });
+            }
 
-            const caption = `╭─── 🎀 𝐐𝐔𝐄𝐄𝐍 𝐋𝐀𝐒𝐈 🎀 ───╮\n│\n│ 🐼 *ᴛɪᴛʟᴇ:* ${video.title}\n│ ⏰ *ᴅᴜʀᴀᴛɪᴏɴ:* ${video.timestamp}\n│ 🎤 *ᴄʜᴀɴɴᴇʟ:* ${video.author.name}\n│ 👁️ *ᴠɪᴇᴡꜱ:* ${video.views}\n│\n│ 💍 ʜᴇʀᴇ ɪꜱ ʏᴏᴜʀ ꜱᴏɴɢ ʙᴀʙʏ 💋\n│\n╰─── 💋 ʟᴏᴠᴇ, ʟᴀꜱɪ 💋 ───╯\n\n> ${config.BOT_FOOTER}`;
+            const caption = `*🎵 ᴛɪᴛʟᴇ :* ${video.title}\n*⏱️ ᴅᴜʀᴀᴛɪᴏɴ :* ${video.timestamp}\n*👤 ᴄʜᴀɴɴᴇʟ :* ${video.author.name}\n*👁️ ᴠɪᴇᴡꜱ :* ${video.views}\n\n> ${config.BOT_FOOTER}`;
 
-            // 1. Image + caption eka
             await sock.sendMessage(chatId, {
                 image: { url: video.thumbnail },
-                caption: caption,
-                contextInfo: forwardContext()
+                caption: caption
             }, { quoted: msg });
 
-            // 2. Kelinma song eka - link na!
             await sock.sendMessage(chatId, {
                 audio: { url: audioUrl },
-                mimetype: "audio/mpeg",
-                fileName: `${video.title}.mp3`,
-                contextInfo: forwardContext()
+                mimetype: "audio/mpeg"
             }, { quoted: msg });
 
         } catch (e) {
             console.log("Song Error:", e);
-            sock.sendMessage(chatId, {
-                text: `🐼 ᴀʏʏᴏᴏ ᴇʀʀᴏʀ ᴇᴋᴀᴋ ᴀᴀᴡᴀ ʙᴀʙʏ 🥺💔\n\n💍 ${e.message}\n\n> ${config.BOT_FOOTER}`,
-                contextInfo: forwardContext()
-            }, { quoted: msg });
+            sock.sendMessage(chatId, { text: `❌ Error: ${e.message}` }, { quoted: msg });
         }
     }
 };
