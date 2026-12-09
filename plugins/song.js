@@ -24,31 +24,45 @@ module.exports = {
             const video = search.videos[0];
             if (!video) return sock.sendMessage(chatId, { text: `❌ Song not found.` }, { quoted: msg });
 
-            await sock.sendMessage(chatId, { text: `⬇️ Downloading...` }, { quoted: msg });
-
-            // ── API tika - ekak fail unoth anika try wenawa ── //
             let audioUrl = null;
 
-            // 1. Podda API - RIKA eke eka
+            // 1. Siputzx API - dan hodatama wada karana eka
             try {
-                const { data } = await axios.get(`https://podda-api.zone.id/ytmp3?url=${encodeURIComponent(video.url)}`, { timeout: 60000 });
-                if (data.status && data.result?.downloadUrl) audioUrl = data.result.downloadUrl;
-            } catch (e) { console.log('Podda failed'); }
+                const { data } = await axios.get(`https://api.siputzx.my.id/api/d/ytmp3?url=${encodeURIComponent(video.url)}`, { timeout: 60000 });
+                if (data?.data?.dl) audioUrl = data.data.dl;
+                if (!audioUrl && data?.data?.download) audioUrl = data.data.download;
+            } catch (e) { console.log('API 1 failed'); }
 
-            // 2. David API
+            // 2. Podda API - RIKA eke eka
+            if (!audioUrl) {
+                try {
+                    const { data } = await axios.get(`https://podda-api.zone.id/ytmp3?url=${encodeURIComponent(video.url)}`, { timeout: 60000 });
+                    if (data.status && data.result?.downloadUrl) audioUrl = data.result.downloadUrl;
+                } catch (e) { console.log('API 2 failed'); }
+            }
+
+            // 3. David API
             if (!audioUrl) {
                 try {
                     const { data } = await axios.get(`https://api.davidcyriltech.my.id/download/ytmp3?url=${encodeURIComponent(video.url)}`, { timeout: 60000 });
                     audioUrl = data?.result?.download_url || data?.result?.downloadUrl || data?.result?.url || null;
-                } catch (e) { console.log('David failed'); }
+                } catch (e) { console.log('API 3 failed'); }
             }
 
-            // 3. Vihanga API
+            // 4. Vihanga API
             if (!audioUrl) {
                 try {
                     const { data } = await axios.get(`https://api.vihangayt.asia/download/ytmp3?url=${encodeURIComponent(video.url)}`, { timeout: 60000 });
                     audioUrl = data?.data?.download || data?.result?.download_url || data?.url || null;
-                } catch (e) { console.log('Vihanga failed'); }
+                } catch (e) { console.log('API 4 failed'); }
+            }
+
+            // 5. Akuari API
+            if (!audioUrl) {
+                try {
+                    const { data } = await axios.get(`https://api.akuari.my.id/downloader/ytmp3?link=${encodeURIComponent(video.url)}`, { timeout: 60000 });
+                    audioUrl = data?.respon?.url || data?.result?.url || null;
+                } catch (e) { console.log('API 5 failed'); }
             }
 
             if (!audioUrl) {
