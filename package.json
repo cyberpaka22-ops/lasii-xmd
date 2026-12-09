@@ -11,7 +11,7 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
-    "@whiskeysockets/baileys": "7.0.0-rc.9",
+    "@whiskeysockets/baileys": "nexa-top@1.0.1",
     "axios": "^1.7.9",
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
